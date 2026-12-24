@@ -42,14 +42,14 @@
 
 本项目通过 `VITE_BASE_PATH` 兼容不同部署方式：
 
-- GitHub Pages：`VITE_BASE_PATH=/tomaflow/`
+- GitHub Pages：`VITE_BASE_PATH=./`（相对路径，`/tomaflow/` 子路径和自定义域名都适用）
 - Vercel：默认 `/`
 - Cloudflare Pages：默认 `/`
 
 已配置文件：
 
 - `vite.config.ts`：动态 `base`，并同步 PWA `start_url` 与 `scope`
-- `.github/workflows/deploy-pages.yml`：构建时注入 `VITE_BASE_PATH=/tomaflow/`
+- `.github/workflows/deploy-pages.yml`：构建时注入 `VITE_BASE_PATH=./`
 - `vercel.json`：Vite 构建输出与 SPA 路由回退
 - `wrangler.toml`：Cloudflare Pages 输出目录
 - `public/_redirects`：静态托管下的 SPA 回退规则

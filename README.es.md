@@ -43,14 +43,14 @@ Aplicación Pomodoro moderna, 100% frontend, construida con React + TypeScript +
 
 El proyecto usa `VITE_BASE_PATH` para soportar distintas plataformas:
 
-- GitHub Pages: `VITE_BASE_PATH=/tomaflow/`
+- GitHub Pages: `VITE_BASE_PATH=./` (relativa: funciona en `/tomaflow/` y con un dominio propio)
 - Vercel: valor por defecto `/`
 - Cloudflare Pages: valor por defecto `/`
 
 Archivos de configuración:
 
 - `vite.config.ts`: `base` dinámico y PWA (`start_url`, `scope`)
-- `.github/workflows/deploy-pages.yml`: define `VITE_BASE_PATH=/tomaflow/`
+- `.github/workflows/deploy-pages.yml`: define `VITE_BASE_PATH=./`
 - `vercel.json`: build/output de Vite + fallback SPA
 - `wrangler.toml`: salida de build para Cloudflare Pages
 - `public/_redirects`: fallback de rutas SPA para hosting estático

@@ -3,6 +3,11 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 const normalizeBasePath = (value: string): string => {
+  // Relative: the same build works at the root of a domain and under a sub-path.
+  if (value === "./") {
+    return value;
+  }
+
   const withLeadingSlash = value.startsWith("/") ? value : `/${value}`;
   return withLeadingSlash.endsWith("/") ? withLeadingSlash : `${withLeadingSlash}/`;
 };

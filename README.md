@@ -65,14 +65,14 @@ Includes tasks, analytics, multilingual UI, dark mode, and installable PWA suppo
 
 This project now supports multiple deployment targets through `VITE_BASE_PATH`:
 
-- GitHub Pages: `VITE_BASE_PATH=/tomaflow/`
+- GitHub Pages: `VITE_BASE_PATH=./` (relative, so it works under `/tomaflow/` and on a custom domain)
 - Vercel: default `/`
 - Cloudflare Pages: default `/`
 
 Implemented config:
 
 - `vite.config.ts`: dynamic `base`, PWA `start_url`, and `scope`
-- `.github/workflows/deploy-pages.yml`: sets `VITE_BASE_PATH=/tomaflow/` during build
+- `.github/workflows/deploy-pages.yml`: sets `VITE_BASE_PATH=./` during build
 - `vercel.json`: Vite build/output + SPA rewrite
 - `wrangler.toml`: Cloudflare Pages output directory
 - `public/_redirects`: SPA fallback for Pages-style hosting
