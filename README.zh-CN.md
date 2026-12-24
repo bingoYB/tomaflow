@@ -27,11 +27,11 @@
 
 ## 在线地址
 
-- GitHub Pages: https://bingoyb.github.io/tomaflow/
+- GitHub Pages: https://tomaflow.imbingo.top/
 - Cloudflare Pages: https://tomaflow.pages.dev/
 - Vercel: https://tomaflow.vercel.app/
 - 演示模式：URL 末尾加 `#demo`
-- 示例：`https://bingoyb.github.io/tomaflow/#demo`
+- 示例：`https://tomaflow.imbingo.top/#demo`
 
 ## 一键部署
 
