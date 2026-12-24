@@ -1,6 +1,9 @@
-import { CircleHelp, Download, Github, Globe2, MoonStar, Settings2, SunMedium, X } from "lucide-react";
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
+import { CircleHelp, Download, Github, Globe2, MoonStar, Settings2, SunMedium } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
+import { Dialog } from "./components/Dialog";
+import { HelpPanel } from "./components/HelpPanel";
 import { SettingsPanel } from "./components/SettingsPanel";
+import { StatsPanel } from "./components/StatsPanel";
 import { TaskPanel } from "./components/TaskPanel";
 import { TimerPanel } from "./components/TimerPanel";
 import { createTranslator } from "./i18n";
@@ -18,6 +21,7 @@ import {
   tick
 } from "./lib/state";
 import { ensureNotificationPermission, showSystemNotification } from "./lib/notifications";
+import { FIELD_COLORS } from "./lib/varieties";
 import type { AppState, LanguageCode, Settings, TimerMode } from "./types";
 
 type DeferredPromptEvent = Event & {
@@ -29,11 +33,6 @@ type PermissionResult = "ok" | "unsupported" | "denied";
 
 const stateStorageKey = "focus-flow-state-v1";
 const githubRepoUrl = "https://github.com/bingoYB/tomaflow";
-const StatsPanel = lazy(() =>
-  import("./components/StatsPanel").then((module) => ({
-    default: module.StatsPanel
-  }))
-);
 
 const safeRandomId = (): string => {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -128,7 +127,7 @@ const App = (): JSX.Element => {
   const lastCompletionAt = state.timer.lastCompletion?.at;
   const shortcuts = state.settings.shortcuts ?? defaultShortcuts;
   const settingsForView: Settings = { ...state.settings, shortcuts };
-  const logoSrc = `${import.meta.env.BASE_URL}logo.png`;
+  const logoSrc = `${import.meta.env.BASE_URL}icons/icon-192.png`;
 
   const currentTask = state.tasks.find((task) => task.id === state.timer.currentTaskId);
   const currentTaskName = currentTask?.name ?? t("noTask");
@@ -196,7 +195,9 @@ const App = (): JSX.Element => {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", state.settings.theme === "dark");
-  }, [state.settings.theme]);
+    root.dataset.mode = state.timer.mode;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", FIELD_COLORS[state.settings.theme][state.timer.mode]);
+  }, [state.settings.theme, state.timer.mode]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -583,239 +584,120 @@ const App = (): JSX.Element => {
   }, []);
 
   return (
-    <div className="relative min-h-screen px-4 py-3 sm:px-5 lg:px-6">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-24 top-0 h-72 w-72 rounded-full bg-rose-500/30 blur-3xl" />
-        <div className="absolute right-0 top-20 h-72 w-72 rounded-full bg-red-500/25 blur-3xl" />
-        <div className="absolute bottom-0 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-orange-500/20 blur-3xl" />
-      </div>
+    <>
+      <div className="stage">
+        <header className="shell flex h-[72px] items-center justify-between gap-3 max-[360px]:gap-1">
+          <div className="flex min-w-0 items-center gap-2.5 max-[360px]:gap-1.5">
+            <img src={logoSrc} alt="" width={36} height={36} className="h-9 w-9 shrink-0" />
+            <h1 aria-label={t("appTitle")} className="display truncate text-2xl max-[430px]:sr-only">
+              TomaFlow
+            </h1>
+            {isDemoMode ? <span className="shrink-0 rounded-full bg-ink/10 px-2.5 py-1 text-xs font-bold max-[360px]:px-2">{t("demoTag")}</span> : null}
+          </div>
 
-      <div className="relative mx-auto w-full max-w-7xl">
-        <header className="animate-panel-in mb-4 h-[60px] rounded-2xl border border-white/20 bg-white/60 shadow-glow backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/75">
-          <div className="flex h-full items-center justify-between gap-3 px-3 sm:px-4">
-            <div className="flex min-w-0 items-center gap-2">
-              <img src={logoSrc} alt="TomaFlow" className="h-8 w-8 rounded-lg" />
-              <h1 className="truncate text-base font-extrabold tracking-tight text-slate-900 dark:text-slate-50">{t("appTitle")}</h1>
-              {isDemoMode ? (
-                <span className="rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
-                  #{t("demoTag")}
-                </span>
-              ) : null}
+          <nav className="-me-2 flex items-center sm:gap-1">
+            <div className="icon-button relative gap-2 px-2.5 text-sm font-bold focus-within:outline focus-within:outline-2 focus-within:outline-ink">
+              <Globe2 size={19} aria-hidden="true" />
+              <span className="hidden sm:inline" aria-hidden="true">
+                {LANGUAGE_LIST.find((item) => item.code === state.settings.language)?.label}
+              </span>
+              <select
+                value={state.settings.language}
+                onChange={(event) => changeLanguage(event.target.value as LanguageCode)}
+                className="absolute inset-0 h-full w-full cursor-pointer appearance-none text-base opacity-0"
+                aria-label={t("language")}
+              >
+                {LANGUAGE_LIST.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <nav className="flex items-center gap-2">
-              <label className="sr-only" htmlFor="nav-language">
-                {t("language")}
-              </label>
-              <div className="relative">
-                <Globe2 className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-slate-500" size={14} />
-                <select
-                  id="nav-language"
-                  value={state.settings.language}
-                  onChange={(event) => changeLanguage(event.target.value as LanguageCode)}
-                  className="h-9 rounded-xl border border-slate-300 bg-white/80 pl-7 pr-2 text-xs font-semibold text-slate-700 outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-200 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-100"
-                  aria-label={t("language")}
-                >
-                  {LANGUAGE_LIST.map((item) => (
-                    <option key={item.code} value={item.code}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
+            <button type="button" onClick={toggleTheme} aria-label={t("theme")} title={state.settings.theme === "dark" ? t("light") : t("dark")} className="icon-button">
+              {state.settings.theme === "dark" ? <SunMedium size={20} /> : <MoonStar size={20} />}
+            </button>
+            <button type="button" onClick={() => setIsHelpOpen(true)} aria-label={t("helpEntry")} title={t("helpEntry")} className="icon-button">
+              <CircleHelp size={20} />
+            </button>
+            <a href={githubRepoUrl} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub" className="icon-button">
+              <Github size={20} />
+            </a>
+            <button type="button" onClick={() => setIsSettingsOpen(true)} aria-label={t("settingsTitle")} title={t("settingsTitle")} className="icon-button">
+              <Settings2 size={20} />
+            </button>
+            {installPrompt ? (
               <button
                 type="button"
-                onClick={toggleTheme}
-                aria-label={t("theme")}
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-300 bg-white/80 px-3 text-xs font-semibold text-slate-700 transition hover:border-rose-300 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:border-rose-500"
+                onClick={() => {
+                  void installApp();
+                }}
+                aria-label={t("installationHint")}
+                title={t("installationHint")}
+                className="icon-button ms-1 bg-ink text-field hover:bg-ink/85"
               >
-                {state.settings.theme === "dark" ? <SunMedium size={14} /> : <MoonStar size={14} />}
-                {/* <span className="hidden sm:inline">{state.settings.theme === "dark" ? t("light") : t("dark")}</span> */}
+                <Download size={18} />
               </button>
-
-              <button
-                type="button"
-                onClick={() => setIsHelpOpen(true)}
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-300 bg-white/80 px-3 text-xs font-semibold text-slate-700 transition hover:border-rose-300 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:border-rose-500"
-              >
-                <CircleHelp size={14} />
-                {/* <span className="hidden sm:inline">{t("helpEntry")}</span> */}
-              </button>
-
-              <a
-                href={githubRepoUrl}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="GitHub"
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-300 bg-white/80 px-3 text-xs font-semibold text-slate-700 transition hover:border-rose-300 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:border-rose-500"
-              >
-                <Github size={14} />
-              </a>
-
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(true)}
-                className="inline-flex h-9 items-center gap-1 rounded-xl bg-rose-600 px-3 text-xs font-semibold text-white transition hover:bg-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
-              >
-                <Settings2 size={14} />
-                {/* <span className="hidden sm:inline">{t("settingsTitle")}</span> */}
-              </button>
-
-              {installPrompt ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void installApp();
-                  }}
-                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-rose-300 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200 dark:border-rose-700 dark:bg-rose-950/30 dark:text-rose-100"
-                  aria-label={t("installationHint")}
-                >
-                  <Download size={14} />
-                </button>
-              ) : null}
-            </nav>
-          </div>
+            ) : null}
+          </nav>
         </header>
 
-        <main className="space-y-5">
-          <section className="grid grid-cols-1 gap-5 min-[1001px]:grid-cols-3">
-            <div className="min-[1001px]:col-span-2 h-full">
-              <TimerPanel
-                mode={state.timer.mode}
-                secondsLeft={state.timer.secondsLeft}
-                totalSeconds={totalSeconds}
-                isRunning={state.timer.isRunning}
-                currentTaskName={currentTaskName}
-                completedWorkSessions={state.timer.completedWorkSessions}
-                t={t}
-                onToggleRunning={toggleRunning}
-                onReset={resetCurrentMode}
-                onSkip={skipCurrentMode}
-                onSwitchMode={switchMode}
-              />
-            </div>
-
-            <TaskPanel
-              tasks={state.tasks}
-              currentTaskId={state.timer.currentTaskId}
-              isTimerRunning={state.timer.isRunning}
-              t={t}
-              formatDuration={formatDuration}
-              onAddTask={addTask}
-              onStartTask={startTaskFocus}
-              onSelectTaskFocus={selectTaskFocus}
-              onReorderTask={reorderTask}
-              onToggleDone={toggleTaskDone}
-              onDeleteTask={deleteTask}
-            />
-          </section>
-
-          <Suspense
-            fallback={
-              <section className="animate-panel-in rounded-3xl border border-white/20 bg-white/65 p-6 shadow-glow backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/70">
-                <h2 className="mb-3 text-xl font-bold text-slate-900 dark:text-slate-100">{t("statsTitle")}</h2>
-                <p className="text-sm text-slate-600 dark:text-slate-300">...</p>
-              </section>
-            }
-          >
-            <StatsPanel
-              statsByDate={state.statsByDate}
-              tasks={state.tasks}
-              language={state.settings.language}
-              t={t}
-              formatDuration={formatDuration}
-            />
-          </Suspense>
-        </main>
+        <TimerPanel
+          mode={state.timer.mode}
+          theme={state.settings.theme}
+          secondsLeft={state.timer.secondsLeft}
+          totalSeconds={totalSeconds}
+          isRunning={state.timer.isRunning}
+          currentTaskName={currentTaskName}
+          canSwitchTask={!state.timer.isRunning && state.tasks.length > 0}
+          completedWorkSessions={state.timer.completedWorkSessions}
+          longBreakInterval={state.settings.longBreakInterval}
+          startKeyLabel={formatShortcutKey(shortcuts.startPause)}
+          t={t}
+          onToggleRunning={toggleRunning}
+          onReset={resetCurrentMode}
+          onSkip={skipCurrentMode}
+          onSwitchMode={switchMode}
+          onSwitchTask={cycleFocusTask}
+        />
       </div>
 
-      {isHelpOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6 backdrop-blur-sm"
-          onMouseDown={() => setIsHelpOpen(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("helpTitle")}
-        >
-          <section className="relative w-full max-w-2xl rounded-3xl border border-white/20 bg-white/95 p-6 shadow-glow dark:border-slate-700 dark:bg-slate-900" onMouseDown={(event) => event.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => setIsHelpOpen(false)}
-              className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:border-rose-300 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-              aria-label={t("close")}
-            >
-              <X size={16} />
-            </button>
-
-            <h2 className="mb-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{t("helpTitle")}</h2>
-            <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">{t("helpIntro")}</p>
-
-            <section className="mb-5">
-              <h3 className="mb-2 text-sm font-semibold text-slate-800 dark:text-slate-100">{t("helpUsageTitle")}</h3>
-              <ul className="space-y-1 text-sm text-slate-700 dark:text-slate-300">
-                <li>{t("helpUsageLine1")}</li>
-                <li>{t("helpUsageLine2")}</li>
-                <li>{t("helpUsageLine3")}</li>
-              </ul>
-            </section>
-
-            <section>
-              <h3 className="mb-2 text-sm font-semibold text-slate-800 dark:text-slate-100">{t("helpShortcutsTitle")}</h3>
-              <div className="grid gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800/60">
-                <p className="flex items-center justify-between">
-                  <span>{t("shortcutStartPause")}</span>
-                  <kbd className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold dark:border-slate-500 dark:bg-slate-900">
-                    {formatShortcutKey(shortcuts.startPause)}
-                  </kbd>
-                </p>
-                <p className="flex items-center justify-between">
-                  <span>{t("shortcutSwitchTask")}</span>
-                  <kbd className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold dark:border-slate-500 dark:bg-slate-900">
-                    {formatShortcutKey(shortcuts.switchTask)}
-                  </kbd>
-                </p>
-                <p className="flex items-center justify-between">
-                  <span>{t("shortcutStopTask")}</span>
-                  <kbd className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold dark:border-slate-500 dark:bg-slate-900">
-                    {formatShortcutKey(shortcuts.stopTask)}
-                  </kbd>
-                </p>
-              </div>
-            </section>
-          </section>
+      <main className="bg-field">
+        <div className="rounded-t-[40px] bg-sheet sm:rounded-t-[56px]">
+          <TaskPanel
+            tasks={state.tasks}
+            currentTaskId={state.timer.currentTaskId}
+            isTimerRunning={state.timer.isRunning}
+            workMinutes={state.settings.workMinutes}
+            t={t}
+            formatDuration={formatDuration}
+            onAddTask={addTask}
+            onStartTask={startTaskFocus}
+            onSelectTaskFocus={selectTaskFocus}
+            onReorderTask={reorderTask}
+            onToggleDone={toggleTaskDone}
+            onDeleteTask={deleteTask}
+          />
+          <StatsPanel statsByDate={state.statsByDate} tasks={state.tasks} language={state.settings.language} t={t} formatDuration={formatDuration} />
         </div>
-      ) : null}
+      </main>
 
-      {isSettingsOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6 backdrop-blur-sm"
-          onMouseDown={() => setIsSettingsOpen(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("settingsTitle")}
-        >
-          <div className="relative max-h-full w-full max-w-2xl overflow-y-auto" onMouseDown={(event) => event.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => setIsSettingsOpen(false)}
-              className="absolute right-4 top-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:border-rose-300 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-              aria-label={t("close")}
-            >
-              <X size={16} />
-            </button>
-            <SettingsPanel
-              settings={settingsForView}
-              t={t}
-              onUpdateSettings={updateSettings}
-              onPreviewSound={previewSound}
-              onToggleSystemNotification={toggleSystemNotification}
-              onClearData={clearData}
-            />
-          </div>
-        </div>
-      ) : null}
-    </div>
+      <Dialog open={isHelpOpen} title={t("helpTitle")} closeLabel={t("close")} variant="center" onClose={() => setIsHelpOpen(false)}>
+        <HelpPanel shortcuts={shortcuts} t={t} formatKey={formatShortcutKey} />
+      </Dialog>
+
+      <Dialog open={isSettingsOpen} title={t("settingsTitle")} closeLabel={t("close")} variant="side" onClose={() => setIsSettingsOpen(false)}>
+        <SettingsPanel
+          settings={settingsForView}
+          t={t}
+          onUpdateSettings={updateSettings}
+          onPreviewSound={previewSound}
+          onToggleSystemNotification={toggleSystemNotification}
+          onClearData={clearData}
+        />
+      </Dialog>
+    </>
   );
 };
 

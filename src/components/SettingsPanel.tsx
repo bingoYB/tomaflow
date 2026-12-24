@@ -1,8 +1,9 @@
-import { BellRing, Keyboard, Volume2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { BellRing, ChevronDown, MoonStar, SunMedium } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { TranslationKey } from "../i18n";
 import { LANGUAGE_LIST, SOUND_OPTIONS } from "../lib/state";
-import type { LanguageCode, Settings, ShortcutSettings, SoundPreset, ThemeMode } from "../types";
+import type { LanguageCode, Settings, ShortcutSettings, SoundPreset } from "../types";
+import { NumberField } from "./NumberField";
 
 type PermissionResult = "ok" | "unsupported" | "denied";
 
@@ -17,8 +18,44 @@ type SettingsPanelProps = {
   onClearData: () => void;
 };
 
-const numberInputClass =
-  "w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100";
+type DurationField = keyof Pick<Settings, "workMinutes" | "shortBreakMinutes" | "longBreakMinutes" | "longBreakInterval">;
+
+const DURATION_FIELDS: Array<{ field: DurationField; min: number; max: number }> = [
+  { field: "workMinutes", min: 1, max: 180 },
+  { field: "shortBreakMinutes", min: 1, max: 60 },
+  { field: "longBreakMinutes", min: 1, max: 120 },
+  { field: "longBreakInterval", min: 2, max: 8 }
+];
+
+type SelectProps = {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+};
+
+const Select = ({ id, value, onChange, children }: SelectProps): JSX.Element => (
+  <span className="relative inline-flex max-w-[60%] shrink-0 items-center">
+    <select
+      id={id}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="h-11 w-full cursor-pointer appearance-none rounded-full border-0 bg-ink/10 pe-10 ps-5 text-base font-bold transition-colors hover:bg-ink/15 [&>option]:bg-sheet [&>option]:text-ink"
+    >
+      {children}
+    </select>
+    <ChevronDown size={16} className="pointer-events-none absolute end-4" aria-hidden="true" />
+  </span>
+);
+
+const Row = ({ label, htmlFor, children }: { label: ReactNode; htmlFor?: string; children: ReactNode }): JSX.Element => (
+  <div className="flex min-h-[56px] items-center justify-between gap-4">
+    <label htmlFor={htmlFor} className="min-w-0">
+      {label}
+    </label>
+    {children}
+  </div>
+);
 
 const toShortcutKey = (event: KeyboardEvent): string | null => {
   if (event.code === "Space" || event.key === " ") {
@@ -93,12 +130,14 @@ export const SettingsPanel = ({ settings, t, onUpdateSettings, onPreviewSound, o
     };
   }, [editingShortcut, onUpdateSettings]);
 
-  const patchNumber = (field: keyof Pick<Settings, "workMinutes" | "shortBreakMinutes" | "longBreakMinutes" | "longBreakInterval">, value: number) => {
+  const patchNumber = (field: DurationField, value: number) => {
     onUpdateSettings((prev) => ({
       ...prev,
       [field]: value
     }));
   };
+
+  const volumePercent = Math.round(settings.notificationVolume * 100);
 
   const shortcutItems: Array<{ field: ShortcutField; labelKey: TranslationKey }> = [
     { field: "startPause", labelKey: "shortcutStartPause" },
@@ -107,155 +146,96 @@ export const SettingsPanel = ({ settings, t, onUpdateSettings, onPreviewSound, o
   ];
 
   return (
-    <section className="animate-panel-in rounded-3xl border border-white/20 bg-white/65 p-6 shadow-glow backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/70">
-      <h2 className="mb-4 text-xl font-bold text-slate-900 dark:text-slate-100">{t("settingsTitle")}</h2>
+    <div className="space-y-6">
+      <section>
+        {DURATION_FIELDS.map(({ field, min, max }) => (
+          <Row key={field} htmlFor={`setting-${field}`} label={t(field)}>
+            <span className="-me-2 shrink-0">
+              <NumberField id={`setting-${field}`} min={min} max={max} value={settings[field]} onChange={(value) => patchNumber(field, value)} />
+            </span>
+          </Row>
+        ))}
+      </section>
 
-      <div className="space-y-4">
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-          {t("workMinutes")}
-          <input
-            className={numberInputClass}
-            type="number"
-            min={1}
-            max={180}
-            value={settings.workMinutes}
-            onChange={(event) => patchNumber("workMinutes", Number(event.target.value))}
-          />
-        </label>
-
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-          {t("shortBreakMinutes")}
-          <input
-            className={numberInputClass}
-            type="number"
-            min={1}
-            max={60}
-            value={settings.shortBreakMinutes}
-            onChange={(event) => patchNumber("shortBreakMinutes", Number(event.target.value))}
-          />
-        </label>
-
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-          {t("longBreakMinutes")}
-          <input
-            className={numberInputClass}
-            type="number"
-            min={1}
-            max={120}
-            value={settings.longBreakMinutes}
-            onChange={(event) => patchNumber("longBreakMinutes", Number(event.target.value))}
-          />
-        </label>
-
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-          {t("longBreakInterval")}
-          <input
-            className={numberInputClass}
-            type="number"
-            min={2}
-            max={8}
-            value={settings.longBreakInterval}
-            onChange={(event) => patchNumber("longBreakInterval", Number(event.target.value))}
-          />
-        </label>
-
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-          {t("sound")}
-          <select
-            className={numberInputClass}
-            value={settings.notificationSound}
-            onChange={(event) =>
-              onUpdateSettings((prev) => ({
-                ...prev,
-                notificationSound: event.target.value as SoundPreset
-              }))
-            }
-          >
+      <section className="border-t border-ink/15 pt-5">
+        <Row htmlFor="setting-sound" label={t("sound")}>
+          <Select id="setting-sound" value={settings.notificationSound} onChange={(value) => onUpdateSettings((prev) => ({ ...prev, notificationSound: value as SoundPreset }))}>
             {SOUND_OPTIONS.map((item) => (
               <option key={item.value} value={item.value}>
                 {t(item.labelKey)}
               </option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </Row>
 
-        <button
-          type="button"
-          onClick={onPreviewSound}
-          className="inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200 dark:border-rose-700 dark:bg-rose-950/30 dark:text-rose-200"
+        <Row
+          htmlFor="setting-volume"
+          label={
+            <>
+              {t("volume")} <span className="ms-1 font-bold tabular-nums">{volumePercent}%</span>
+            </>
+          }
         >
-          <BellRing size={16} />
-          {t("preview")}
-        </button>
+          <button type="button" onClick={onPreviewSound} className="pill h-11 shrink-0 bg-ink/10 px-4 hover:bg-ink/15">
+            <BellRing size={16} />
+            {t("preview")}
+          </button>
+        </Row>
+        <input
+          id="setting-volume"
+          type="range"
+          min={0}
+          max={1}
+          step={0.01}
+          value={settings.notificationVolume}
+          onChange={(event) =>
+            onUpdateSettings((prev) => ({
+              ...prev,
+              notificationVolume: Number(event.target.value)
+            }))
+          }
+          className="slider"
+          style={{ "--fill": `${volumePercent}%` } as React.CSSProperties}
+        />
 
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-          <span className="mb-1 inline-flex items-center gap-2">
-            <Volume2 size={16} />
-            {t("volume")}: {Math.round(settings.notificationVolume * 100)}%
-          </span>
+        <Row htmlFor="setting-notification" label={t("systemNotification")}>
           <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={settings.notificationVolume}
-            onChange={(event) =>
-              onUpdateSettings((prev) => ({
-                ...prev,
-                notificationVolume: Number(event.target.value)
-              }))
-            }
-            className="w-full accent-rose-500"
-          />
-        </label>
-
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
-          {t("systemNotification")}
-          <input
+            id="setting-notification"
             type="checkbox"
+            role="switch"
             checked={settings.enableSystemNotification}
             onChange={(event) => {
               void handleToggleNotification(event.target.checked);
             }}
-            className="h-5 w-5 rounded border-slate-300 text-rose-600 focus:ring-rose-400"
+            className="switch"
           />
-        </label>
+        </Row>
+        {notificationFeedback ? (
+          <p role="status" className="rounded-2xl bg-ink/5 px-4 py-3 text-sm">
+            {notificationFeedback}
+          </p>
+        ) : null}
+      </section>
 
-        {notificationFeedback ? <p className="text-xs text-rose-600 dark:text-rose-300">{notificationFeedback}</p> : null}
-
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-          {t("language")}
-          <select
-            className={numberInputClass}
-            value={settings.language}
-            onChange={(event) =>
-              onUpdateSettings((prev) => ({
-                ...prev,
-                language: event.target.value as LanguageCode
-              }))
-            }
-          >
+      <section className="border-t border-ink/15 pt-5">
+        <Row htmlFor="setting-language" label={t("language")}>
+          <Select id="setting-language" value={settings.language} onChange={(value) => onUpdateSettings((prev) => ({ ...prev, language: value as LanguageCode }))}>
             {LANGUAGE_LIST.map((item) => (
               <option key={item.code} value={item.code}>
                 {item.label}
               </option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </Row>
 
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-slate-700 dark:text-slate-200">{t("theme")}</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {([
-              ["light", t("light")],
-              ["dark", t("dark")]
-            ] as const).map(([value, label]) => (
+        <fieldset className="flex min-h-[56px] items-center justify-between gap-4">
+          <legend className="float-start contents">{t("theme")}</legend>
+          <div className="flex rounded-full bg-ink/10 p-1">
+            {(["light", "dark"] as const).map((value) => (
               <label
                 key={value}
-                className={`cursor-pointer rounded-xl border px-3 py-2 text-center text-sm font-semibold transition ${
-                  settings.theme === value
-                    ? "border-rose-400 bg-rose-100/70 text-rose-700 dark:border-rose-500 dark:bg-rose-950/40 dark:text-rose-200"
-                    : "border-slate-200 bg-white/70 text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200"
+                className={`pill h-9 cursor-pointer px-4 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${
+                  settings.theme === value ? "bg-ink text-sheet" : "hover:bg-ink/10"
                 }`}
               >
                 <input
@@ -266,50 +246,42 @@ export const SettingsPanel = ({ settings, t, onUpdateSettings, onPreviewSound, o
                   onChange={() =>
                     onUpdateSettings((prev) => ({
                       ...prev,
-                      theme: value as ThemeMode
+                      theme: value
                     }))
                   }
                 />
-                {label}
+                {value === "light" ? <SunMedium size={16} /> : <MoonStar size={16} />}
+                {t(value)}
               </label>
             ))}
           </div>
         </fieldset>
+      </section>
 
-        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white/70 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-          <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
-            <Keyboard size={15} />
-            {t("shortcutSettingsTitle")}
-          </h3>
+      <section className="border-t border-ink/15 pt-6">
+        <h3 className="font-bold">{t("shortcutSettingsTitle")}</h3>
+        <p className="mt-1 text-sm text-ink/75" role="status">
+          {editingShortcut ? t("shortcutPressAnyKey") : t("shortcutEditHint")}
+        </p>
+        <div className="-mx-4 mt-3">
+          {shortcutItems.map((item) => {
+            const active = editingShortcut === item.field;
+            return (
+              <button
+                key={item.field}
+                type="button"
+                onClick={() => setEditingShortcut(item.field)}
+                className={`flex min-h-12 w-full items-center justify-between gap-4 rounded-2xl px-4 py-2 text-start transition-colors ${active ? "bg-accent-solid text-white" : "hover:bg-ink/5"}`}
+              >
+                <span>{t(item.labelKey)}</span>
+                <kbd className={`key-cap font-sans ${active ? "border-white/60" : ""}`}>{active ? "…" : shortcutDisplay(settings.shortcuts[item.field], t)}</kbd>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-          <div className="space-y-2">
-            {shortcutItems.map((item) => {
-              const active = editingShortcut === item.field;
-              return (
-                <button
-                  key={item.field}
-                  type="button"
-                  onClick={() => setEditingShortcut(item.field)}
-                  className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-sm transition ${
-                    active
-                      ? "border-rose-400 bg-rose-100 text-rose-700 dark:border-rose-500 dark:bg-rose-950/40 dark:text-rose-200"
-                      : "border-slate-300 bg-white text-slate-700 hover:border-rose-300 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200"
-                  }`}
-                >
-                  <span className="font-medium">{t(item.labelKey)}</span>
-                  <kbd className="rounded-md border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-bold dark:border-slate-500 dark:bg-slate-800">
-                    {shortcutDisplay(settings.shortcuts[item.field], t)}
-                  </kbd>
-                </button>
-              );
-            })}
-          </div>
-
-          <p className="text-xs text-slate-500 dark:text-slate-300">
-            {editingShortcut ? t("shortcutPressAnyKey") : t("shortcutEditHint")}
-          </p>
-        </section>
-
+      <section className="border-t border-ink/15 pt-6">
         <button
           type="button"
           onClick={() => {
@@ -317,11 +289,11 @@ export const SettingsPanel = ({ settings, t, onUpdateSettings, onPreviewSound, o
               onClearData();
             }
           }}
-          className="w-full rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 dark:border-red-700 dark:bg-red-950/30 dark:text-red-200"
+          className="pill h-12 w-full border-2 border-accent px-6 text-accent hover:border-accent-solid hover:bg-accent-solid hover:text-white"
         >
           {t("clearData")}
         </button>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 };

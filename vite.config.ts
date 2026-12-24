@@ -16,12 +16,16 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["favicon-16x16.png", "favicon-32x32.png", "icons/apple-touch-icon.png"],
+      workbox: {
+        // Fonts are self-hosted, so the installed app keeps its typography offline.
+        globPatterns: ["**/*.{js,css,html,woff2}"]
+      },
       manifest: {
         name: "TomaFlow Pomodoro",
         short_name: "TomaFlow",
         description: "Modern Pomodoro tracker with tasks, insights, and multilingual support.",
-        theme_color: "#b91c1c",
-        background_color: "#1f0a0a",
+        theme_color: "#2c0710",
+        background_color: "#2c0710",
         display: "standalone",
         start_url: basePath,
         scope: basePath,

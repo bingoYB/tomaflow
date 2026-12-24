@@ -1,63 +1,581 @@
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;700&family=Noto+Sans+Arabic:wght@500;700&display=swap");
+@import "@fontsource/bagel-fat-one/latin-400.css";
+@import "@fontsource/bagel-fat-one/latin-ext-400.css";
+@import "@fontsource-variable/manrope/wght.css";
+@import "@fontsource-variable/noto-sans-arabic/wght.css";
+@import "@fontsource-variable/noto-sans-devanagari/wght.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Registered so the whole page can cross-fade when the timer changes mode. */
+@property --field {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f9c4b8;
+}
+
+@property --sheet {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff7f3;
+}
+
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3d0712;
+}
+
+/* Two inks per room: the field is the wall, the ink prints on it.
+   Light is day, dark is the same pair turned inside out. */
 :root {
   color-scheme: light;
-  --bg-start: #fff4f2;
-  --bg-end: #ffe7dc;
-  --text-main: #0f172a;
+  --field: #f9c4b8;
+  --sheet: #fff7f3;
+  --ink: #3d0712;
+  --accent: #d92b12;
+  --accent-solid: #d92b12; /* behind white text, in both themes */
+  --leaf: #4b7f24;
+  --shade: #6b0a10;
+  --flesh: #fbd3c6;
+  --seed: #fff0c9;
+  --slice-1: #d92b12;
+  --slice-2: #e39a00;
+  --slice-3: #4f8a2b;
+  --slice-4: #8a2a5c;
+  --slice-5: #ef7d5a;
+  --slice-rest: #b7a199;
+  transition:
+    --field 900ms ease,
+    --sheet 900ms ease,
+    --ink 900ms ease;
+}
+
+:root[data-mode="shortBreak"] {
+  --field: #f9dd86;
+  --sheet: #fffaec;
+  --ink: #3a2300;
+}
+
+:root[data-mode="longBreak"] {
+  --field: #dccdee;
+  --sheet: #fbf8ff;
+  --ink: #2b0f3d;
 }
 
 :root.dark {
   color-scheme: dark;
-  --bg-start: #1f0a0a;
-  --bg-end: #2b0b0b;
-  --text-main: #e2e8f0;
+  --field: #2c0710;
+  --sheet: #1b050a;
+  --ink: #fddcd1;
+  --accent: #e8432c;
+  --leaf: #6fa53c;
+  --shade: #000;
+  --flesh: #56161c;
+  --seed: #ffe2a6;
+  --slice-1: #dc3a26;
+  --slice-2: #cb920f;
+  --slice-3: #46803a;
+  --slice-4: #a8488a;
+  --slice-5: #df8160;
+  --slice-rest: #7d6460;
 }
 
-* {
-  box-sizing: border-box;
+:root.dark[data-mode="shortBreak"] {
+  --field: #2a1c04;
+  --sheet: #191002;
+  --ink: #fdeabb;
 }
 
-html,
-body,
-#root {
-  min-height: 100%;
+:root.dark[data-mode="longBreak"] {
+  --field: #1c102c;
+  --sheet: #110919;
+  --ink: #eadffa;
+}
+
+html {
+  background: var(--field);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: Manrope, "Noto Sans", "Noto Sans Arabic", sans-serif;
-  color: var(--text-main);
-  background:
-    radial-gradient(1200px 500px at 10% -10%, rgba(244, 63, 94, 0.24), transparent 60%),
-    radial-gradient(1100px 420px at 90% -8%, rgba(249, 115, 22, 0.24), transparent 60%),
-    linear-gradient(135deg, var(--bg-start), var(--bg-end));
-  transition: background 320ms ease, color 320ms ease;
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 button,
 input,
 select {
   font: inherit;
+  color: inherit;
 }
 
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+::selection {
+  background: var(--accent);
+  color: #fff;
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.55);
-  border-radius: 999px;
+:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 3px;
 }
 
-::-webkit-scrollbar-track {
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent;
+}
+
+@layer components {
+  /* Bagel Fat One has one weight; never let the browser fake a bolder one. */
+  .display {
+    @apply font-display font-extrabold;
+    font-synthesis: none;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .shell {
+    width: 100%;
+    max-width: 1360px;
+    margin-inline: auto;
+    padding-inline: clamp(20px, 4vw, 56px);
+  }
+
+  .icon-button {
+    @apply inline-flex h-10 min-w-10 shrink-0 items-center max-[360px]:min-w-9 justify-center rounded-full text-ink transition-colors duration-200 hover:bg-ink/10 active:bg-ink/20;
+  }
+
+  .pill {
+    @apply inline-flex items-center justify-center gap-2 rounded-full font-bold transition duration-200 active:scale-[0.97];
+  }
+
+  .field-line {
+    @apply w-full border-0 border-b-2 border-ink/25 bg-transparent px-0 pb-2 pt-1 outline-none transition-colors duration-200 placeholder:text-ink/45 hover:border-ink/45 focus:border-accent;
+  }
+
+  .key-cap {
+    @apply inline-flex min-w-7 items-center justify-center rounded-md border border-b-2 border-ink/30 px-2 py-0.5 text-xs font-bold leading-5;
+  }
+}
+
+/* ---------- Stage ---------- */
+
+.stage {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: max(620px, calc(100svh - 92px));
+  background: var(--field);
+}
+
+/* Header and controls share the numerals' outer edge. */
+.stage .shell {
+  max-width: none;
+  padding-inline: clamp(20px, 3.4vw, 56px);
+}
+
+.clock-frame {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 300px;
+  margin-inline: clamp(20px, 3.4vw, 56px);
+}
+
+/* 1em = the numeral size. The tomato is the colon, so everything is set in em
+   and the row always fills whichever runs out first: width or height. */
+.clock {
+  --digit: 0.6em;
+  --fruit: 1.22em;
+  --tuck: 0.075em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Bagel Fat One", sans-serif;
+  font-size: min(calc(100cqw / (var(--digits) * 0.6 + 1.07)), calc(100cqh / 1.2));
+  font-weight: 400;
+  line-height: 1;
+  user-select: none;
+}
+
+.clock-pair {
+  display: flex;
+  color: var(--ink);
+}
+
+.digit {
+  position: relative;
+  display: block;
+  width: var(--digit);
+  height: 0.94em;
+  /* Clip the roll vertically only, so no numeral loses its sides. */
+  overflow-x: visible;
+  overflow-y: clip;
+  text-align: center;
+}
+
+.digit > span {
+  position: absolute;
+  inset: 0 -0.1em;
+  line-height: 0.9em;
+}
+
+/* The 4 is the one numeral drawn wider than its cell. */
+.digit > [data-digit="4"] {
+  scale: 0.87 1;
+}
+
+.digit-in {
+  animation: digit-in 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.digit-out {
+  animation: digit-out 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes digit-in {
+  from {
+    transform: translateY(-104%);
+  }
+}
+
+@keyframes digit-out {
+  to {
+    transform: translateY(104%);
+  }
+}
+
+.tomato {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: var(--fruit);
+  height: var(--fruit);
+  margin-inline: calc(var(--tuck) * -1);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 500ms cubic-bezier(0.2, 1.6, 0.4, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tomato:active {
+  transform: scale(0.965, 0.94);
+  transition-duration: 90ms;
+}
+
+.tomato::before {
+  content: "";
+  position: absolute;
+  inset: 84% 14% -3%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--shade) 34%, transparent), color-mix(in srgb, var(--shade) 13%, transparent) 55%, transparent);
+}
+
+.tomato canvas,
+.tomato svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Portrait phones: minutes top left, seconds bottom right, fruit between them. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .stage {
+    min-height: max(600px, calc(100svh - 40px));
+  }
+
+  .clock-frame {
+    min-height: 330px;
+  }
+
+  .clock {
+    --fruit: 1.32em;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100cqw;
+    font-size: min(calc(100cqw / (var(--digits) * 0.3 + 0.7)), calc(100cqh / 2.72));
+  }
+
+  .clock-pair:last-child {
+    justify-content: flex-end;
+  }
+
+  .tomato {
+    align-self: center;
+    margin: -0.27em 0 -0.21em;
+  }
+
+  /* The corner left of the seconds is empty; the round tally sits in it. */
+  .round-tally {
+    position: absolute;
+    inset-block-end: 100%;
+    left: 20px;
+    max-width: 136px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding-bottom: 6px;
+    text-align: left;
+  }
+
+  .round-truss {
+    flex-wrap: wrap;
+  }
+}
+
+/* Phones on their side: numerals and the start button share the first screen. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .stage {
+    min-height: 100svh;
+  }
+
+  .stage > header {
+    height: 52px;
+  }
+
+  .clock-frame {
+    min-height: 168px;
+  }
+}
+
+/* ---------- Tasks ---------- */
+
+.task-row {
+  position: relative;
+  transition:
+    background-color 220ms ease,
+    opacity 220ms ease;
+}
+
+.task-row[data-drop="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -2px 0 auto;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+@media (hover: hover) and (min-width: 1024px) {
+  .task-tools {
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+
+  .task-row:hover .task-tools,
+  .task-row:focus-within .task-tools {
+    opacity: 1;
+  }
+}
+
+/* ---------- Harvest ---------- */
+
+.fruit {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+[data-grown="false"] .fruit {
+  transform: scale(0);
+}
+
+[data-grown="true"] .fruit {
+  animation: fruit-set 560ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+@keyframes fruit-set {
+  from {
+    transform: scale(0);
+  }
+}
+
+.truss {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  transition: transform 700ms cubic-bezier(0.3, 1.8, 0.4, 1);
+}
+
+.truss-hit:hover + .truss {
+  transform: rotate(-2.5deg);
+}
+
+/* ---------- Dialogs ---------- */
+
+dialog.panel {
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 0;
+  background: var(--sheet);
+  color: var(--ink);
+  overscroll-behavior: contain;
+  transition:
+    transform 320ms cubic-bezier(0.2, 0.9, 0.25, 1),
+    opacity 220ms ease,
+    overlay 320ms allow-discrete,
+    display 320ms allow-discrete;
+}
+
+dialog.panel::backdrop {
+  background: rgb(24 2 8 / 0.55);
+  opacity: 0;
+  transition:
+    opacity 320ms ease,
+    overlay 320ms allow-discrete,
+    display 320ms allow-discrete;
+}
+
+dialog.panel[open]::backdrop {
+  opacity: 1;
+}
+
+dialog.panel-side {
+  --away: 100%;
+  position: fixed;
+  inset-block: 0;
+  inset-inline: auto 0;
+  width: min(480px, 100vw);
+  height: 100dvh;
+  overflow-y: auto;
+  transform: translateX(var(--away));
+}
+
+:root[dir="rtl"] dialog.panel-side {
+  --away: -100%;
+}
+
+dialog.panel-center {
+  margin: auto;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  border-radius: 32px;
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+dialog.panel[open] {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  dialog.panel[open]::backdrop {
+    opacity: 0;
+  }
+
+  dialog.panel-side[open] {
+    transform: translateX(var(--away));
+  }
+
+  dialog.panel-center[open] {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+/* ---------- Controls ---------- */
+
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.slider {
+  --fill: 50%;
+  width: 100%;
+  height: 28px;
+  appearance: none;
   background: transparent;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(to right, var(--accent) var(--fill), color-mix(in srgb, var(--ink) 18%, transparent) var(--fill));
+}
+
+:root[dir="rtl"] .slider::-webkit-slider-runnable-track {
+  background: linear-gradient(to left, var(--accent) var(--fill), color-mix(in srgb, var(--ink) 18%, transparent) var(--fill));
+}
+
+.slider::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  appearance: none;
+  border: 4px solid var(--sheet);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+
+.slider::-moz-range-track {
+  height: 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.slider::-moz-range-progress {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--accent);
+}
+
+.slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--sheet);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  appearance: none;
+  border-radius: 30px;
+  background: color-mix(in srgb, var(--ink) 24%, transparent);
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sheet);
+  transition: inset-inline-start 220ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  inset-inline-start: 26px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -65,6 +583,7 @@ select {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

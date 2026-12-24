@@ -3,11 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#2c0710" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <title>TomaFlow</title>
+    <script>
+      // Apply the saved theme before first paint so the page never flashes the other one.
+      try {
+        var saved = JSON.parse(localStorage.getItem("focus-flow-state-v1") || "null");
+        var theme = saved && saved.settings ? saved.settings.theme : "dark";
+        document.documentElement.classList.toggle("dark", theme === "dark");
+        if (saved && saved.timer) document.documentElement.dataset.mode = saved.timer.mode;
+      } catch (error) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

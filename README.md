@@ -41,7 +41,7 @@ Includes tasks, analytics, multilingual UI, dark mode, and installable PWA suppo
 - TypeScript 5
 - Vite 5
 - Tailwind CSS 3
-- Recharts
+- WebGL2 (the timer tomato) and hand-drawn SVG charts
 - vite-plugin-pwa
 
 ## Features
@@ -49,7 +49,8 @@ Includes tasks, analytics, multilingual UI, dark mode, and installable PWA suppo
 - Pomodoro modes: `Work / Short Break / Long Break`
 - Notifications: sound + system notifications
 - Task management: create, focus, complete, reopen, delete, drag-sort
-- Analytics: totals, focus rate, daily breakdown, line/pie/bar charts
+- A tomato that ripens from green to red as the session runs, with its own variety and palette per mode
+- Analytics: totals, focus rate, daily breakdown, vine chart, trend line and task slice
 - Settings: durations, sound preset, volume, notification toggle, shortcuts
 - Internationalization: 10 languages
 - Themes: light and dark

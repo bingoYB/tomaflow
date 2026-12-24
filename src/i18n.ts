@@ -33,9 +33,10 @@ const zh = {
   task: "任务",
   duration: "时长",
   noData: "暂无统计数据",
-  dailyWorkLine: "每日工作时长折线图",
+  dailyWorkLine: "每日工作时长",
   taskSharePie: "任务工作占比",
-  pomodoroBar: "番茄数量柱状图",
+  otherTasks: "其他",
+  pomodoroBar: "每日番茄数",
   workMinutes: "工作时长（分钟）",
   shortBreakMinutes: "短休息时长（分钟）",
   longBreakMinutes: "长休息时长（分钟）",
@@ -96,7 +97,7 @@ const zh = {
 type Messages = Partial<Record<keyof typeof zh, string>>;
 
 const en: Messages = {
-  appTitle: "TomaFlowPomodoro",
+  appTitle: "TomaFlow Pomodoro",
   appSubtitle: "Task-driven focus and mindful breaks",
   timerTitle: "Pomodoro Timer",
   tasksTitle: "Task Board",
@@ -130,6 +131,7 @@ const en: Messages = {
   noData: "No statistics yet",
   dailyWorkLine: "Daily Work Trend",
   taskSharePie: "Task Work Distribution",
+  otherTasks: "Other",
   pomodoroBar: "Pomodoro Count",
   workMinutes: "Work Duration (minutes)",
   shortBreakMinutes: "Short Break Duration (minutes)",
@@ -223,6 +225,7 @@ const hi: Messages = {
   noData: "अभी कोई डेटा नहीं",
   dailyWorkLine: "दैनिक कार्य ट्रेंड",
   taskSharePie: "कार्य अनुपात",
+  otherTasks: "अन्य",
   pomodoroBar: "पोमोडोरो संख्या",
   workMinutes: "कार्य अवधि (मिनट)",
   shortBreakMinutes: "छोटा ब्रेक (मिनट)",
@@ -296,6 +299,7 @@ const es: Messages = {
   noData: "Sin estadísticas todavía",
   dailyWorkLine: "Tendencia diaria de trabajo",
   taskSharePie: "Distribución por tareas",
+  otherTasks: "Otras",
   pomodoroBar: "Cantidad de pomodoros",
   workMinutes: "Duración de trabajo (minutos)",
   shortBreakMinutes: "Descanso corto (minutos)",
@@ -369,6 +373,7 @@ const ar: Messages = {
   noData: "لا توجد بيانات بعد",
   dailyWorkLine: "اتجاه العمل اليومي",
   taskSharePie: "توزيع العمل حسب المهمة",
+  otherTasks: "أخرى",
   pomodoroBar: "عدد البومودورو",
   workMinutes: "مدة العمل (دقائق)",
   shortBreakMinutes: "مدة الاستراحة القصيرة (دقائق)",
@@ -408,7 +413,7 @@ const ar: Messages = {
 };
 
 const fr: Messages = {
-  appTitle: "TomaFlowPomodoro",
+  appTitle: "TomaFlow Pomodoro",
   appSubtitle: "Concentration par tâches avec pauses équilibrées",
   timerTitle: "Minuteur Pomodoro",
   tasksTitle: "Tâches",
@@ -442,6 +447,7 @@ const fr: Messages = {
   noData: "Pas encore de données",
   dailyWorkLine: "Tendance quotidienne du travail",
   taskSharePie: "Répartition du travail",
+  otherTasks: "Autres",
   pomodoroBar: "Nombre de pomodoros",
   workMinutes: "Durée de travail (minutes)",
   shortBreakMinutes: "Pause courte (minutes)",
@@ -515,6 +521,7 @@ const bn: Messages = {
   noData: "এখনও কোনো ডেটা নেই",
   dailyWorkLine: "দৈনিক কাজের প্রবণতা",
   taskSharePie: "টাস্কভিত্তিক অনুপাত",
+  otherTasks: "অন্যান্য",
   pomodoroBar: "পোমোডোরো সংখ্যা",
   workMinutes: "কাজের সময় (মিনিট)",
   shortBreakMinutes: "ছোট বিরতি (মিনিট)",
@@ -554,7 +561,7 @@ const bn: Messages = {
 };
 
 const pt: Messages = {
-  appTitle: "TomaFlowPomodoro",
+  appTitle: "TomaFlow Pomodoro",
   appSubtitle: "Foco por tarefas com pausas inteligentes",
   timerTitle: "Timer Pomodoro",
   tasksTitle: "Tarefas",
@@ -588,6 +595,7 @@ const pt: Messages = {
   noData: "Sem dados por enquanto",
   dailyWorkLine: "Tendência diária de trabalho",
   taskSharePie: "Distribuição por tarefa",
+  otherTasks: "Outras",
   pomodoroBar: "Quantidade de pomodoros",
   workMinutes: "Duração do trabalho (minutos)",
   shortBreakMinutes: "Pausa curta (minutos)",
@@ -627,7 +635,7 @@ const pt: Messages = {
 };
 
 const ru: Messages = {
-  appTitle: "TomaFlowPomodoro",
+  appTitle: "TomaFlow Pomodoro",
   appSubtitle: "Фокус по задачам и осознанные перерывы",
   timerTitle: "Таймер Помодоро",
   tasksTitle: "Задачи",
@@ -661,6 +669,7 @@ const ru: Messages = {
   noData: "Пока нет данных",
   dailyWorkLine: "Дневной тренд работы",
   taskSharePie: "Доля задач",
+  otherTasks: "Другое",
   pomodoroBar: "Количество помодоро",
   workMinutes: "Работа (минуты)",
   shortBreakMinutes: "Короткий перерыв (минуты)",
@@ -734,6 +743,7 @@ const ur: Messages = {
   noData: "ابھی کوئی ڈیٹا نہیں",
   dailyWorkLine: "روزانہ کام کا رجحان",
   taskSharePie: "ٹاسک کے لحاظ سے تناسب",
+  otherTasks: "دیگر",
   pomodoroBar: "پوموڈورو کی تعداد",
   workMinutes: "کام کا دورانیہ (منٹ)",
   shortBreakMinutes: "مختصر وقفہ (منٹ)",
@@ -795,7 +805,7 @@ const MODE_LABEL: Record<TimerMode, TranslationKey> = {
 
 export const createTranslator = (language: LanguageCode) => {
   const dict = MESSAGES[language] ?? MESSAGES.zh;
-  return (key: TranslationKey): string => dict[key] ?? zh[key];
+  return (key: TranslationKey): string => dict[key] ?? en[key] ?? zh[key];
 };
 
 export const modeLabelKey = (mode: TimerMode): TranslationKey => MODE_LABEL[mode];
