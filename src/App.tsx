@@ -124,7 +124,8 @@ const App = (): JSX.Element => {
   const [installPrompt, setInstallPrompt] = useState<DeferredPromptEvent | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
-  const notifiedCompletionRef = useRef<number | null>(null);
+  // A completion found in the saved state was announced when it happened; only later ones are news.
+  const announcedCompletionsRef = useRef(new Set([persistedState.timer?.lastCompletion?.at]));
   const t = useMemo(() => createTranslator(state.settings.language), [state.settings.language]);
   const lastCompletionAt = state.timer.lastCompletion?.at;
   const shortcuts = state.settings.shortcuts ?? defaultShortcuts;
@@ -241,10 +242,10 @@ const App = (): JSX.Element => {
       return;
     }
 
-    if (notifiedCompletionRef.current === lastCompletionAt) {
+    if (announcedCompletionsRef.current.has(lastCompletionAt)) {
       return;
     }
-    notifiedCompletionRef.current = lastCompletionAt;
+    announcedCompletionsRef.current.add(lastCompletionAt);
 
     void playSound(state.settings.notificationSound, state.settings.notificationVolume);
 
