@@ -12,15 +12,17 @@ import { playSound } from "./lib/audio";
 import {
   LANGUAGE_LIST,
   RTL_LANGUAGES,
+  advance,
   createDemoAppState,
   defaultAppState,
   defaultShortcuts,
   defaultTimer,
+  millisToNextSecond,
   modeSeconds,
-  sanitizeSettings,
-  tick
+  sanitizeSettings
 } from "./lib/state";
 import { ensureNotificationPermission, showSystemNotification } from "./lib/notifications";
+import { clamp } from "./lib/time";
 import { FIELD_COLORS } from "./lib/varieties";
 import type { AppState, LanguageCode, Settings, TimerMode } from "./types";
 
@@ -164,33 +166,50 @@ const App = (): JSX.Element => {
   }, []);
 
   useEffect(() => {
+    const now = Date.now();
     setState((prev) => {
       const nextSettings = sanitizeSettings(prev.settings as Settings);
       const timer = prev.timer ?? defaultTimer(nextSettings);
-      return {
+      const fullSeconds = modeSeconds(timer.mode, nextSettings);
+      const pausedSeconds = timer.secondsLeft > 0 ? clamp(timer.secondsLeft, 1, fullSeconds) : fullSeconds;
+      const nextState = {
         ...prev,
         settings: nextSettings,
         timer: {
           ...timer,
-          secondsLeft: timer.isRunning ? timer.secondsLeft : modeSeconds(timer.mode, nextSettings)
+          secondsLeft: timer.isRunning ? timer.secondsLeft : pausedSeconds
         }
       };
+      return advance(nextState, now);
     });
   }, [setState]);
 
+  const { isRunning, advancedAt } = state.timer;
+
   useEffect(() => {
-    if (!state.timer.isRunning) {
+    if (!isRunning) {
       return;
     }
 
-    const intervalId = window.setInterval(() => {
-      setState((prev) => tick(prev));
-    }, 1000);
-
-    return () => {
-      window.clearInterval(intervalId);
+    let timeoutId = 0;
+    const catchUp = () => {
+      const now = Date.now();
+      setState((prev) => advance(prev, now));
     };
-  }, [setState, state.timer.isRunning]);
+    const schedule = () => {
+      timeoutId = window.setTimeout(() => {
+        catchUp();
+        schedule();
+      }, millisToNextSecond(advancedAt, Date.now()));
+    };
+
+    schedule();
+    document.addEventListener("visibilitychange", catchUp);
+    return () => {
+      window.clearTimeout(timeoutId);
+      document.removeEventListener("visibilitychange", catchUp);
+    };
+  }, [advancedAt, isRunning, setState]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -260,13 +279,15 @@ const App = (): JSX.Element => {
   );
 
   const toggleRunning = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      timer: {
-        ...prev.timer,
-        isRunning: !prev.timer.isRunning
+    const now = Date.now();
+    setState((prev) => {
+      if (!prev.timer.isRunning) {
+        return { ...prev, timer: { ...prev.timer, isRunning: true, advancedAt: now } };
       }
-    }));
+
+      const current = advance(prev, now);
+      return { ...current, timer: { ...current.timer, isRunning: false } };
+    });
   }, [setState]);
 
   const resetCurrentMode = useCallback(() => {
@@ -359,6 +380,7 @@ const App = (): JSX.Element => {
 
   const startTaskFocus = useCallback(
     (taskId: string) => {
+      const now = Date.now();
       setState((prev) => ({
         ...prev,
         timer: {
@@ -366,6 +388,7 @@ const App = (): JSX.Element => {
           currentTaskId: taskId,
           mode: "work",
           isRunning: true,
+          advancedAt: now,
           secondsLeft: modeSeconds("work", prev.settings)
         }
       }));
@@ -393,14 +416,11 @@ const App = (): JSX.Element => {
   }, [setState]);
 
   const stopFocusedTask = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      timer: {
-        ...prev.timer,
-        isRunning: false,
-        currentTaskId: null
-      }
-    }));
+    const now = Date.now();
+    setState((prev) => {
+      const current = advance(prev, now);
+      return { ...current, timer: { ...current.timer, isRunning: false, currentTaskId: null } };
+    });
   }, [setState]);
 
   useEffect(() => {
@@ -482,12 +502,10 @@ const App = (): JSX.Element => {
     (updater: (prev: Settings) => Settings) => {
       setState((prev) => {
         const nextSettings = sanitizeSettings(updater(prev.settings));
-        const syncedTimer = prev.timer.isRunning
-          ? prev.timer
-          : {
-              ...prev.timer,
-              secondsLeft: modeSeconds(prev.timer.mode, nextSettings)
-            };
+        const fullSeconds = modeSeconds(prev.timer.mode, nextSettings);
+        const isDurationChanged = fullSeconds !== modeSeconds(prev.timer.mode, prev.settings);
+        const syncedTimer =
+          prev.timer.isRunning || !isDurationChanged ? prev.timer : { ...prev.timer, secondsLeft: fullSeconds };
 
         return {
           ...prev,

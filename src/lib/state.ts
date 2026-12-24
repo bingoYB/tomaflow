@@ -1,5 +1,5 @@
 import type { AppState, DayStat, LanguageCode, Settings, ShortcutSettings, Task, TimerMode, TimerState } from "../types";
-import { clamp, todayKey } from "./time";
+import { clamp, dateKey, nextMidnight } from "./time";
 
 export const LANGUAGE_LIST: Array<{ code: LanguageCode; label: string }> = [
   { code: "zh", label: "中文" },
@@ -322,66 +322,113 @@ const nextModeAfterCompletion = (mode: TimerMode, completedWorkSessions: number,
   return completedWorkSessions % settings.longBreakInterval === 0 ? "longBreak" : "shortBreak";
 };
 
-export const tick = (state: AppState): AppState => {
-  if (!state.timer.isRunning) {
+/** Counts seconds of the current round towards the day they were spent on, and returns the last of those days. */
+const creditSeconds = (
+  stats: Record<string, DayStat>,
+  timer: TimerState,
+  from: number,
+  seconds: number
+): { stats: Record<string, DayStat>; lastDate: string } => {
+  const nextStats = { ...stats };
+  let lastDate = dateKey(from);
+  let cursor = from;
+  let left = seconds;
+
+  while (left > 0) {
+    lastDate = dateKey(cursor);
+    const share = Math.min(left, Math.ceil((nextMidnight(cursor) - cursor) / 1000));
+    const day = upsertDayStat(nextStats, lastDate);
+
+    if (timer.mode === "work") {
+      day.workSeconds += share;
+      if (timer.currentTaskId) {
+        day.taskSeconds[timer.currentTaskId] = (day.taskSeconds[timer.currentTaskId] ?? 0) + share;
+      }
+    } else {
+      day.breakSeconds += share;
+    }
+
+    nextStats[lastDate] = day;
+    cursor += share * 1000;
+    left -= share;
+  }
+
+  return { stats: nextStats, lastDate };
+};
+
+/**
+ * Brings a running round up to `now` by the wall clock, however long ago the last call was: timers are throttled in
+ * hidden tabs and stop altogether while the computer sleeps or the page is closed. Never goes past the end of the
+ * round, so time away can finish the current round but not start the next one.
+ */
+export const advance = (state: AppState, now: number): AppState => {
+  const { timer } = state;
+  if (!timer.isRunning) {
     return state;
   }
 
-  const date = todayKey();
-  const nextDay = upsertDayStat(state.statsByDate, date);
-  const nextStatsByDate = { ...state.statsByDate, [date]: nextDay };
-  const isWork = state.timer.mode === "work";
-
-  if (isWork) {
-    nextDay.workSeconds += 1;
-    if (state.timer.currentTaskId) {
-      nextDay.taskSeconds[state.timer.currentTaskId] = (nextDay.taskSeconds[state.timer.currentTaskId] ?? 0) + 1;
-    }
-  } else {
-    nextDay.breakSeconds += 1;
+  const { advancedAt } = timer;
+  if (typeof advancedAt !== "number" || !Number.isFinite(advancedAt) || advancedAt > now) {
+    // Saved by an older version, or the system clock was set back: nothing to measure from, so start here.
+    return { ...state, timer: { ...timer, advancedAt: now } };
   }
 
-  const nextTasks = isWork ? incrementTaskSeconds(state.tasks, state.timer.currentTaskId, 1) : state.tasks;
-  const nextSecondsLeft = state.timer.secondsLeft - 1;
+  const elapsed = Math.floor((now - advancedAt) / 1000);
+  if (elapsed < 1) {
+    return state;
+  }
 
-  if (nextSecondsLeft > 0) {
+  const isWork = timer.mode === "work";
+  const seconds = Math.min(elapsed, Math.max(0, timer.secondsLeft));
+  const countedUntil = advancedAt + seconds * 1000;
+  const { stats, lastDate } = creditSeconds(state.statsByDate, timer, advancedAt, seconds);
+  const tasks = isWork ? incrementTaskSeconds(state.tasks, timer.currentTaskId, seconds) : state.tasks;
+  const secondsLeft = timer.secondsLeft - seconds;
+
+  if (secondsLeft > 0) {
     return {
       ...state,
-      statsByDate: nextStatsByDate,
-      tasks: nextTasks,
+      statsByDate: stats,
+      tasks,
       timer: {
-        ...state.timer,
-        secondsLeft: nextSecondsLeft
+        ...timer,
+        secondsLeft,
+        advancedAt: countedUntil
       }
     };
   }
 
-  const completedWorkSessions = isWork ? state.timer.completedWorkSessions + 1 : state.timer.completedWorkSessions;
-  const updatedTasks = isWork ? incrementTaskPomodoros(nextTasks, state.timer.currentTaskId) : nextTasks;
+  const completedWorkSessions = isWork ? timer.completedWorkSessions + 1 : timer.completedWorkSessions;
+  const mode = nextModeAfterCompletion(timer.mode, completedWorkSessions, state.settings);
 
   if (isWork) {
-    nextDay.pomodoros += 1;
+    const day = upsertDayStat(stats, lastDate);
+    day.pomodoros += 1;
+    stats[lastDate] = day;
   }
-
-  const mode = nextModeAfterCompletion(state.timer.mode, completedWorkSessions, state.settings);
 
   return {
     ...state,
-    statsByDate: nextStatsByDate,
-    tasks: updatedTasks,
+    statsByDate: stats,
+    tasks: isWork ? incrementTaskPomodoros(tasks, timer.currentTaskId) : tasks,
     timer: {
-      ...state.timer,
+      ...timer,
       mode,
       secondsLeft: modeSeconds(mode, state.settings),
       isRunning: false,
+      advancedAt: countedUntil,
       completedWorkSessions,
       lastCompletion: {
-        at: Date.now(),
-        mode: state.timer.mode
+        at: countedUntil,
+        mode: timer.mode
       }
     }
   };
 };
+
+/** Milliseconds until the running round loses its next second. */
+export const millisToNextSecond = (advancedAt: number | undefined, now: number): number =>
+  1000 - (Math.max(0, now - (advancedAt ?? now)) % 1000);
 
 export const sanitizeSettings = (settings: Settings): Settings => ({
   ...settings,

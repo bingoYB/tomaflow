@@ -36,6 +36,8 @@ export interface TimerState {
   mode: TimerMode;
   secondsLeft: number;
   isRunning: boolean;
+  /** Wall-clock time (ms) up to which the running round has been counted. Missing in states saved by older versions. */
+  advancedAt?: number;
   currentTaskId: string | null;
   completedWorkSessions: number;
   lastCompletion: TimerCompletion | null;

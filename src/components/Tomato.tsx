@@ -65,8 +65,10 @@ export const Tomato = ({ mode, theme, progress, secondsLeft, isRunning, label, o
       pose.current.whirl = -TAU * 0.75;
     } else if (last.isResting && isRunning) {
       pose.current.whirl = TAU;
-    } else if (isRunning && last.secondsLeft - secondsLeft === 1) {
-      target.spin += TICK_ANGLE;
+    } else if (isRunning && secondsLeft < last.secondsLeft) {
+      target.spin += TICK_ANGLE * (last.secondsLeft - secondsLeft);
+      // Nothing is drawn while the tab is hidden, so turns can pile up. Whole turns look alike: drop them.
+      pose.current.spin += TAU * Math.trunc((target.spin - pose.current.spin) / TAU);
     }
 
     previous.current = { mode, secondsLeft, isResting };

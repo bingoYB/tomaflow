@@ -9,13 +9,15 @@ export const secondsToClock = (seconds: number): string => {
   return `${minutes}:${secs}`;
 };
 
-export const todayKey = (): string => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
+export const dateKey = (time: number): string => {
+  const date = new Date(time);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
+
+export const nextMidnight = (time: number): number => new Date(time).setHours(24, 0, 0, 0);
 
 export const formatDateLabel = (dateKey: string, locale: string): string => {
   const [year, month, day] = dateKey.split("-").map(Number);
